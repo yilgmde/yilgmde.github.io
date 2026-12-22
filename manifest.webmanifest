@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Yilgmdé · Lessive à domicile",
+  "short_name": "Yilgmdé",
+  "description": "Commandez votre lessive en quelques gestes : collecte et livraison ou lavage à domicile, à Ouagadougou.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./?source=appli",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B3D37",
+  "theme_color": "#0B3D37",
+  "categories": ["lifestyle", "shopping"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Lessive collecte et livraison", "short_name": "Collecte", "url": "./#/commander/details?service=collecte", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Lessive à domicile", "short_name": "À domicile", "url": "./#/commander/details?service=domicile", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mes commandes", "short_name": "Commandes", "url": "./#/commandes", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
