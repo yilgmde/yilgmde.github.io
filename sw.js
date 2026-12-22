@@ -1,6 +1,6 @@
 /* Yilgmdé : service worker (ouverture hors ligne, comme une application)
    À chaque mise à jour du site, changez VERSION pour que les téléphones récupèrent les nouveaux fichiers. */
-const VERSION = 'yilgmde-v1.1.0';
+const VERSION = 'yilgmde-v1.2.0';
 const SHELL = [
   './',
   'index.html',

@@ -5,11 +5,11 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.2.0';
   const C = Object.assign({
     scriptUrl: '', whatsapp: '', telephone: '', email: '', ville: 'Ouagadougou',
     quartiers: [], creneaux: [], joursFermes: [], joursAffiches: 10, delaiMinHeures: 2,
-    paiement: '', delaiContact: ''
+    paiement: '', delaiContact: '', comptes: 'auto', compteObligatoire: false
   }, window.YILGMDE_CONFIG || {});
   const FRAME = /[?&]demo=1/.test(location.search);           // démonstration intégrée au site vitrine
   const DEMO = FRAME || !String(C.scriptUrl || '').trim();
@@ -123,6 +123,94 @@
   let flushing = false;
   let lastStatusFetch = 0;
 
+  /* ---------- Compte client (numéro vérifié par code) ---------- */
+  let account = store.get('account', null);          // { token, tel, nom, quartier, repere, email }
+  let cfg = store.get('cfg', null);                  // réponse du serveur : comptes ouverts ?
+  const newAuth = () => ({ step: 'tel', tel: '', canal: 'sms', resendAt: 0, isNew: false, demoCode: '' });
+  let auth = newAuth();
+  if (QS.get('comptes') === '1') session.set('forceComptes', true);  // essai avant ouverture : ?comptes=1
+  function comptesOn() {
+    if (C.comptes === false) return false;
+    if (FRAME) return true;                          // démonstration du site vitrine : code simulé
+    if (DEMO) return false;
+    if (session.get('forceComptes', false)) return true;
+    return !!(cfg && cfg.comptes);
+  }
+  const needAuth = () => comptesOn() && !!C.compteObligatoire && !account && !FRAME && !session.get('authSkip', false);
+  const canalTxt = () => auth.canal === 'whatsapp' ? 'WhatsApp' : 'SMS';
+  function api(body, timeout) { return FRAME ? demoApi(body) : post(body, timeout); }
+  async function demoApi(b) {
+    await sleep(700);
+    const cl = extra => Object.assign({ tel: b.tel || (account && account.tel) || '', nom: '', quartier: '', repere: '', email: '' }, extra || {});
+    if (b.action === 'otp_start') return { ok: true, ttl: 600, resendIn: 30, canal: 'sms', demoCode: '246810' };
+    if (b.action === 'otp_verify') return b.code === '246810'
+      ? { ok: true, token: 'demo', client: cl({ nom: profile.nom || '' }), isNew: !profile.nom }
+      : { ok: false, error: 'Code incorrect. En démonstration, le code est 246810.' };
+    if (b.action === 'profile_save') return { ok: true, client: cl({ nom: b.nom || '', quartier: b.quartier || '', repere: b.repere || '', email: b.email || '' }) };
+    return { ok: true };
+  }
+  async function refreshCfg(force) {
+    if (FRAME || DEMO || C.comptes === false) return;
+    if (!force && cfg && Date.now() - cfg.at < 30 * 60e3) return;
+    try {
+      const d = await post({ action: 'config' }, 12000);
+      if (!d || !d.ok) return;
+      const was = comptesOn();
+      cfg = { comptes: !!d.comptes, canal: d.canal || 'sms', at: Date.now() };
+      store.set('cfg', cfg);
+      if (comptesOn() !== was && current) {
+        if (needAuth() && current.r.name === 'home') go('compte', { replace: true }); else refreshView();
+      }
+    } catch (e) { /* hors connexion : on garde l'état connu */ }
+  }
+  function setAccount(a) { account = a; if (a) store.set('account', a); else store.del('account'); }
+  function applyClient(c) {
+    if (!c || !account) return;
+    account = Object.assign({}, account, { tel: c.tel || account.tel, nom: c.nom || account.nom || '', quartier: c.quartier || '', repere: c.repere || '', email: c.email || '' });
+    store.set('account', account);
+    profile = Object.assign(profile, { nom: account.nom || profile.nom || '', tel: account.tel });
+    if (account.email && !profile.email) profile.email = account.email;
+    if (account.quartier && !profile.quartier) {
+      if (C.quartiers.includes(account.quartier)) profile.quartier = account.quartier;
+      else { profile.quartier = 'Autre'; profile.quartierAutre = account.quartier; }
+    }
+    if (account.repere && !profile.repere) profile.repere = account.repere;
+    store.set('profile', profile);
+  }
+  async function syncAccount() {
+    if (!account || FRAME || DEMO || !navigator.onLine) return;
+    try {
+      const d = await post({ action: 'me', token: account.token }, 15000);
+      if (!d) return;
+      if (!d.ok) {
+        if (d.code === 'auth') { setAccount(null); toast('Session expirée : reconnectez-vous', 'u-info'); if (needAuth()) go('compte', { replace: true }); else refreshView(); }
+        return;
+      }
+      applyClient(d.client);
+      let changed = false;
+      (d.orders || []).forEach(s => {
+        if (!s.id || !s.date) return;
+        let o = orders.find(x => x.id === s.id);
+        if (!o) {
+          const sl = C.creneaux.find(c => s.creneau && s.creneau.indexOf(c.label) === 0);
+          orders.push({ id: s.id, createdAt: s.createdAt || new Date().toISOString(), service: s.service === 'domicile' ? 'domicile' : 'collecte',
+            details: s.details, taches: s.taches, materiel: s.materiel, quartier: s.quartier, repere: s.repere, geo: null,
+            date: s.date, slot: sl ? sl.id : '', nom: s.nom, tel: s.tel, wa: '', email: '', note: s.note,
+            status: s.status || 'Nouvelle', statusAt: s.updatedAt || s.createdAt, montant: s.montant, livraison: s.creneauLivraison || '', sent: true, demo: false });
+          changed = true;
+        } else {
+          if (s.status && s.status !== o.status) { o.status = s.status; changed = true; }
+          if (s.updatedAt) o.statusAt = s.updatedAt;
+          if (s.montant !== undefined && s.montant !== o.montant) { o.montant = s.montant; changed = true; }
+          if (s.creneauLivraison) o.livraison = s.creneauLivraison;
+        }
+      });
+      orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      saveOrders();
+      if (changed) refreshView();
+    } catch (e) { /* réseau : on réessaiera */ }
+  }
+
   const saveOrders = () => store.set('orders', orders);
   const saveDraft = () => { if (draft) store.set('draft', draft); else store.del('draft'); };
 
@@ -212,7 +300,7 @@
       volume: '', taches: ['Lavage', 'Rinçage', 'Essorage'], autreOn: false, autreTache: '', materiel: [],
       quartier: profile.quartier || '', quartierAutre: profile.quartierAutre || '', repere: profile.repere || '', geo: null,
       date: '', slot: '',
-      nom: profile.nom || '', tel: profile.tel ? localTel(profile.tel) : '', waSame: profile.waSame !== false, wa: profile.wa ? localTel(profile.wa) : '',
+      nom: profile.nom || (account && account.nom) || '', tel: account ? localTel(account.tel) : profile.tel ? localTel(profile.tel) : '', waSame: profile.waSame !== false, wa: profile.wa ? localTel(profile.wa) : '',
       email: profile.email || '', memo: true, website: '', note: '',
       startedAt: Date.now()
     };
@@ -288,7 +376,8 @@
       quartier: o.quartier, repere: o.repere,
       lat: o.geo ? o.geo.lat : '', lng: o.geo ? o.geo.lng : '', acc: o.geo ? o.geo.acc : '',
       nom: o.nom, tel: o.tel, wa: o.wa, email: o.email, note: o.note,
-      source: isStandalone() ? 'Appli (écran d’accueil)' : 'Site web'
+      source: isStandalone() ? 'Appli (écran d’accueil)' : 'Site web',
+      token: account && account.token !== 'demo' ? account.token : ''
     }, extra || {});
   }
   function queue(payload) { outbox = outbox.filter(p => p.id !== payload.id).concat([payload]); store.set('outbox', outbox); }
@@ -361,6 +450,7 @@
     if (a === 'profil') return { name: 'profile', tab: 'profil', q };
     if (a === 'commander') return { name: 'flow', step: STEPS.includes(b) ? b : 'service', q };
     if (a === 'merci' && b) return { name: 'done', id: b, q };
+    if (a === 'compte') return { name: 'auth', q };
     return { name: 'home', tab: 'accueil', q };
   }
   function quitFlow() {
@@ -426,6 +516,10 @@
     let r = resolve();
     const redirect = guard(r);
     if (redirect) { history.replaceState({ d: state().d }, '', '#/' + redirect); r = resolve(); }
+    // compte obligatoire : tout passe par la création du compte (sauf l'aide)
+    if (needAuth() && !['auth', 'help', 'done'].includes(r.name)) { history.replaceState({ d: state().d }, '', '#/compte'); r = resolve(); }
+    if (r.name === 'auth' && account && auth.step !== 'nom') { history.replaceState({ d: state().d }, '', '#/'); r = resolve(); }
+    if (r.name === 'auth' && !comptesOn()) { history.replaceState({ d: state().d }, '', '#/'); r = resolve(); }
 
     const d = state().d;
     let dir = d > curDepth ? 'fwd' : d < curDepth ? 'back' : 'fade';
@@ -444,7 +538,7 @@
     $$('.screen', app).forEach(s => { if (!current || s !== current.el) s.remove(); });
     const view = VIEWS[r.name];
     const el = document.createElement('section');
-    el.className = 'screen' + (r.tab ? ' has-tabs' : '') + (['home', 'orders', 'help', 'profile', 'done'].includes(r.name) ? ' has-hero' : '');
+    el.className = 'screen' + (r.tab ? ' has-tabs' : '') + (['home', 'orders', 'help', 'profile', 'done', 'auth'].includes(r.name) ? ' has-hero' : '');
     el.innerHTML = view.html(r);
     frenchSpaces(el);
     app.insertBefore(el, tabbar);
@@ -458,11 +552,14 @@
 
   function refreshView() {
     if (!current) return;
-    const { el, r } = current;
-    const sc = $('.scroll', el);
+    const { el: old, r } = current;
+    const sc = $('.scroll', old);
     const top = sc ? sc.scrollTop : 0;
+    const el = old.cloneNode(false);                 // nouvel élément : les anciens écouteurs ne s'empilent pas
     el.innerHTML = VIEWS[r.name].html(r);
     frenchSpaces(el);
+    old.replaceWith(el);
+    current.el = el;
     wireScreen(el);
     if (VIEWS[r.name].mount) VIEWS[r.name].mount(el, r);
     const sc2 = $('.scroll', el);
@@ -740,6 +837,7 @@
         ${draft.service === 'collecte' ? `<div class="note">${icon('i-livraison')}<span>La <b>livraison</b> se planifie avec vous après l’inventaire, selon le temps de lavage.</span></div>` : ''}`;
     },
     contact() {
+      if (account) { draft.tel = localTel(account.tel); if (!draft.nom && account.nom) draft.nom = account.nom; saveDraft(); }
       return `
         <div class="field" data-f="nom">
           <label class="flabel" for="f-nom">Nom et prénom</label>
@@ -747,8 +845,10 @@
         </div>
         <div class="field" data-f="tel">
           <label class="flabel" for="f-tel">Téléphone</label>
-          <div class="tel"><span class="cc"><span class="flag" aria-hidden="true"></span>+226</span>
-            <input id="f-tel" class="input" data-bind="tel" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" placeholder="70 12 34 56" value="${esc(draft.tel)}"></div>
+          ${account ? `<div class="tel"><span class="cc"><span class="flag" aria-hidden="true"></span>+226</span>
+            <input id="f-tel" class="input" type="tel" value="${esc(localTel(account.tel))}" readonly aria-readonly="true"></div>
+          <p class="verif">${icon('u-check')}Numéro vérifié avec votre compte</p>` : `<div class="tel"><span class="cc"><span class="flag" aria-hidden="true"></span>+226</span>
+            <input id="f-tel" class="input" data-bind="tel" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" placeholder="70 12 34 56" value="${esc(draft.tel)}"></div>`}
         </div>
         <label class="switch"><span class="tx">J’utilise WhatsApp sur ce numéro<small>Pour recevoir la confirmation et le suivi.</small></span><input type="checkbox" data-bind="waSame" data-onchange="wa"${draft.waSame ? ' checked' : ''}></label>
         <div class="field" data-f="wa"${draft.waSame ? ' hidden' : ''}>
@@ -1009,7 +1109,7 @@
       details: detailsText(d), taches: d.service === 'domicile' ? tachesText(d) : '', materiel: d.service === 'domicile' ? d.materiel.join(', ') : '',
       quartier: quartierText(d), repere: d.repere.trim(), geo: d.geo,
       date: d.date, slot: d.slot,
-      nom: d.nom.trim(), tel: normTel(d.tel), wa: d.waSame ? normTel(d.tel) : (normTel(d.wa) || ''), email: (d.email || '').trim(), note: (d.note || '').trim(),
+      nom: d.nom.trim(), tel: account ? account.tel : normTel(d.tel), wa: d.waSame ? (account ? account.tel : normTel(d.tel)) : (normTel(d.wa) || ''), email: (d.email || '').trim(), note: (d.note || '').trim(),
       status: 'Nouvelle', statusAt: now.toISOString(), sent: false, demo: DEMO,
       raw: { articles: d.articles, inconnu: d.inconnu, volume: d.volume, taches: d.taches, autreOn: d.autreOn, autreTache: d.autreTache, materiel: d.materiel, quartier: d.quartier, quartierAutre: d.quartierAutre, repere: d.repere, geo: d.geo }
     };
@@ -1098,7 +1198,7 @@
           <div class="pull">${first.map(item).join('')}</div>
           ${rest.length ? `<div class="label">Historique</div>${rest.map(item).join('')}` : ''}
           ${DEMO ? `<div class="mt8">${demoRibbon()}</div>` : ''}
-          <p class="small center mt16">Vos commandes sont gardées sur ce téléphone.</p>
+          <p class="small center mt16">${account ? 'Vos commandes sont liées à votre compte : retrouvez-les sur tous vos téléphones.' : 'Vos commandes sont gardées sur ce téléphone.'}</p>
         </div>`;
     },
     mount(el) {
@@ -1107,11 +1207,12 @@
         if (!b) return;
         b.firstElementChild.style.animation = 'spin .9s linear infinite';
         await flushOutbox();
-        const ok = await refreshStatuses(true);
+        await syncAccount();
+        const ok = await refreshStatuses(true) || !!account;
         b.firstElementChild.style.animation = '';
         toast(ok ? 'Suivi à jour' : 'Impossible d’actualiser pour le moment', ok ? 'u-check' : 'u-info');
       });
-      flushOutbox(); refreshStatuses(false);
+      flushOutbox(); refreshStatuses(false); syncAccount();
     }
   };
 
@@ -1215,9 +1316,16 @@
       const ini = initials();
       const q = profile.quartier === 'Autre' ? profile.quartierAutre : profile.quartier;
       const canInstall = !FRAME && !isStandalone() && (deferredPrompt || isMobile());
+      const who = account
+        ? `<span>${esc(fmtTel(account.tel))} · <em class="ok">${icon('u-check')}vérifié</em></span>`
+        : `<span>${profile.tel ? esc(fmtTel(profile.tel)) : 'Vos informations restent sur ce téléphone.'}</span>`;
+      const promo = comptesOn() && !account
+        ? `<button class="acc-promo pull" data-act="login"><span class="ai">${icon('u-lock')}</span><span class="tx"><b>Créez votre compte</b><span>Un code par SMS, et vos commandes vous suivent sur tous vos téléphones.</span></span>${icon('u-next', 'chev')}</button>`
+        : '';
       return `<div class="scroll">
-          <section class="hero hero-s"><div class="who"><span class="avatar">${ini ? esc(ini) : icon('u-user')}</span><div><b>${profile.nom ? esc(profile.nom) : 'Bienvenue'}</b><span>${profile.tel ? esc(fmtTel(profile.tel)) : 'Vos informations restent sur ce téléphone.'}</span></div></div></section>
-          <div class="list pull">
+          <section class="hero hero-s"><div class="who"><span class="avatar">${ini ? esc(ini) : icon('u-user')}</span><div><b>${profile.nom ? esc(profile.nom) : 'Bienvenue'}</b>${who}</div></div></section>
+          ${promo}
+          <div class="list${promo ? ' mt16' : ' pull'}">
             <button class="row" data-act="edit"><span class="ri">${icon('u-user')}</span><span class="tx">Coordonnées<small>${profile.nom ? esc([profile.nom, fmtTel(profile.tel), profile.email].filter(Boolean).join(' · ')) : 'Nom, téléphone, e-mail'}</small></span>${icon('u-next', 'chev')}</button>
             <button class="row" data-act="edit"><span class="ri">${icon('u-pin')}</span><span class="tx">Adresse habituelle<small>${q ? esc(q + (profile.repere ? ' · ' + profile.repere : '')) : 'Quartier et repère'}</small></span>${icon('u-next', 'chev')}</button>
           </div>
@@ -1226,6 +1334,7 @@
             ${canInstall ? `<button class="row" data-act="install"><span class="ri">${icon('u-addhome')}</span><span class="tx">Installer sur l’écran d’accueil<small>Ouvrez Yilgmdé comme une application</small></span>${icon('u-next', 'chev')}</button>` : ''}
             <a class="row" href="#/aide"><span class="ri">${icon('u-help')}</span><span class="tx">Aide et contact</span>${icon('u-next', 'chev')}</a>
             <button class="row" data-act="privacy"><span class="ri">${icon('u-lock')}</span><span class="tx">Confidentialité</span>${icon('u-next', 'chev')}</button>
+            ${account ? `<button class="row" data-act="logout"><span class="ri">${icon('u-back')}</span><span class="tx">Se déconnecter<small>Vos commandes restent liées à votre compte</small></span></button>` : ''}
             <button class="row danger" data-act="wipe"><span class="ri">${icon('u-trash')}</span><span class="tx">Effacer mes données de ce téléphone</span></button>
           </div>
           <div class="foot"><img src="assets/symbole.png" alt="">Yilgmdé · version ${VERSION}${DEMO ? ' · mode démo' : ''}<br>Lancement pilote à ${esc(C.ville)}</div>
@@ -1238,14 +1347,185 @@
         if (a.dataset.act === 'edit') openProfileSheet();
         if (a.dataset.act === 'install') install(true);
         if (a.dataset.act === 'privacy') openPrivacy();
+        if (a.dataset.act === 'login') { auth = newAuth(); go('compte'); }
+        if (a.dataset.act === 'logout') {
+          confirmDialog('Se déconnecter ?', 'Vos coordonnées et vos commandes seront retirées de ce téléphone. Vous les retrouverez en vous reconnectant avec votre numéro.', 'Se déconnecter', () => {
+            const tk = account && account.token;
+            if (tk && tk !== 'demo') api({ action: 'logout', token: tk }).catch(() => {});
+            ['profile', 'orders', 'draft', 'account'].forEach(k => store.del(k));
+            profile = {}; orders = orders.filter(o => !o.sent); saveOrders(); draft = null; account = null; auth = newAuth();
+            toast('Vous êtes déconnecté');
+            if (needAuth()) go('compte', { replace: true }); else refreshView();
+          });
+        }
         if (a.dataset.act === 'wipe') {
           const waiting = outbox.length;
           confirmDialog('Effacer vos données ?', `Vos coordonnées et l’historique de vos commandes seront retirés de ce téléphone.${waiting ? ' Attention : ' + plural(waiting, 'commande n’est', 'commandes ne sont') + ' pas encore envoyée' + (waiting > 1 ? 's' : '') + '.' : ''}`, 'Effacer', () => {
-            ['profile', 'orders', 'draft', 'outbox', 'installLater'].forEach(k => store.del(k));
-            profile = {}; orders = []; draft = null; outbox = [];
+            const tk = account && account.token;
+            if (tk && tk !== 'demo') api({ action: 'logout', token: tk }).catch(() => {});
+            ['profile', 'orders', 'draft', 'outbox', 'installLater', 'account'].forEach(k => store.del(k));
+            profile = {}; orders = []; draft = null; outbox = []; account = null; auth = newAuth();
             toast('Données effacées');
-            refreshView();
+            if (needAuth()) go('compte', { replace: true }); else refreshView();
           });
+        }
+      });
+    }
+  };
+
+  /* ---------- Écran : compte (numéro → code → nom) ---------- */
+  let resendTimer = null, otpAbort = null;
+  VIEWS.auth = {
+    title() { return 'Mon compte'; },
+    html() {
+      const s = auth.step, idx = ['tel', 'code', 'nom'].indexOf(s);
+      const canClose = !C.compteObligatoire || FRAME || (account && s !== 'nom');
+      const T = {
+        tel: ['Bienvenue sur Yilgmdé', 'Créez votre compte en 30 secondes.'],
+        code: ['Vérification', 'Entrez le code reçu.'],
+        nom: ['Dernière étape', 'Comment vous appelez-vous ?']
+      }[s];
+      const head = `<section class="hero hero-home hero-auth"><div class="hero-row"><img class="logo" src="assets/logo-h-inverse.png" alt="Yilgmdé" width="126" height="30">${canClose ? `<button class="icon-btn" data-act="auth-close" aria-label="Fermer">${icon('u-close')}</button>` : ''}</div>
+        <p class="hero-hi">${T[0]}</p><h1 class="hero-title">${T[1]}</h1>
+        <div class="auth-steps">${['Numéro', 'Code', 'Nom'].map((l, i) => `<span class="${i < idx ? 'done' : i === idx ? 'on' : ''}">${i < idx ? icon('u-check') : i + 1} ${l}</span>`).join('')}</div></section>`;
+      let body = '';
+      if (s === 'tel') {
+        body = `<div class="card auth-card pull">
+            <div class="field" data-f="tel" style="margin-top:0"><label class="flabel" for="a-tel">Votre numéro de téléphone</label>
+              <div class="tel"><span class="cc"><span class="flag" aria-hidden="true"></span>+226</span><input id="a-tel" class="input" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="send" placeholder="70 12 34 56" value="${esc(auth.tel ? localTel(auth.tel) : (profile.tel ? localTel(profile.tel) : ''))}"></div></div>
+            <button class="btn mt16" data-act="otp-send">Recevoir mon code${icon('u-arrow')}</button>
+            <p class="hint">Vous recevez un code à 6 chiffres par ${cfg && cfg.canal === 'whatsapp' ? 'WhatsApp' : 'SMS'}. Pas de mot de passe à retenir.</p>
+            <input class="sr" type="text" id="a-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          </div>
+          <div class="auth-perks">
+            <div>${icon('u-orders')}<span><b>Vos commandes partout</b>Retrouvez-les sur tous vos téléphones.</span></div>
+            <div>${icon('u-check')}<span><b>Commande plus rapide</b>Vos coordonnées sont déjà remplies.</span></div>
+            <div>${icon('u-lock')}<span><b>Numéro protégé</b>Vérifié par code, jamais partagé.</span></div>
+          </div>`;
+      } else if (s === 'code') {
+        body = `<div class="card auth-card pull">
+            <p class="small">Code envoyé par ${canalTxt()} au <b>${esc(fmtTel(auth.tel))}</b>. <button class="lnk" data-act="otp-edit">Modifier</button></p>
+            <div class="field" data-f="code"><input id="a-code" class="input otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Code à 6 chiffres"></div>
+            ${auth.demoCode ? `<div class="note mt12">${icon('u-info')}<span><b>Démonstration :</b> le code est ${auth.demoCode}.</span></div>` : ''}
+            <button class="btn mt16" data-act="otp-check">Valider</button>
+            <button class="btn link" data-act="otp-resend" data-resend>Renvoyer le code</button>
+          </div>
+          <p class="small center mt16">Le code expire au bout de 10 minutes. Ne le communiquez à personne : Yilgmdé ne vous le demandera jamais.</p>`;
+      } else {
+        body = `<div class="card auth-card pull">
+            <div class="field" data-f="nom" style="margin-top:0"><label class="flabel" for="a-nom">Nom et prénom</label><input id="a-nom" class="input" autocomplete="name" autocapitalize="words" enterkeyhint="done" placeholder="Ex. : Aminata Kaboré" value="${esc((account && account.nom) || profile.nom || '')}"></div>
+            <button class="btn mt16" data-act="auth-name">C’est parti${icon('u-arrow')}</button>
+          </div>
+          <p class="small center mt16">Votre compte est créé : il ne manque que votre nom pour vos commandes.</p>`;
+      }
+      return `<div class="scroll">${head}${body}
+          <a class="btn link mt8" href="${waLink('Bonjour Yilgmdé, j’ai un souci pour créer mon compte.')}" target="_blank" rel="noopener">${icon('u-wa')}Un souci ? Écrivez-nous sur WhatsApp</a>
+          <p class="small center"><button class="lnk" data-act="privacy">Confidentialité</button></p>
+        </div>`;
+    },
+    mount(el) {
+      clearInterval(resendTimer);
+      if (otpAbort) { try { otpAbort.abort(); } catch (e) { /* rien */ } otpAbort = null; }
+      const busyBtn = (b, on, label) => { b.classList.toggle('busy', on); b.disabled = on; if (on) b.innerHTML = '<span class="spinner"></span>' + label; };
+      const tel = $('#a-tel', el), code = $('#a-code', el), nom = $('#a-nom', el);
+      if (tel) {
+        tel.addEventListener('input', () => { tel.value = typeTel(tel.value); clearError($('[data-f="tel"]', el)); });
+        tel.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send($('[data-act="otp-send"]', el)); } });
+      }
+      async function send(btn) {
+        const n = normTel(tel ? tel.value : auth.tel);
+        if (!n || !/^\+226\d{8}$/.test(n)) { showErrors(el, { tel: 'Entrez un numéro du Burkina Faso à 8 chiffres.' }); return; }
+        const label = btn ? btn.innerHTML : '';
+        if (btn) busyBtn(btn, true, 'Envoi du code…');
+        try {
+          const r = await api({ action: 'otp_start', tel: n, website: ($('#a-hp', el) || {}).value || '' }, 20000);
+          if (r && r.ok) {
+            Object.assign(auth, { step: 'code', tel: n, canal: r.canal || 'sms', resendAt: Date.now() + (r.resendIn || 60) * 1000, demoCode: r.demoCode || '' });
+            if (current && current.r.name === 'auth') refreshView();
+            toast('Code envoyé par ' + canalTxt());
+            return;
+          }
+          if (r && r.code === 'not_configured') { session.set('authSkip', true); toast(r.error, 'u-info'); go('', { replace: true }); return; }
+          if (btn) { busyBtn(btn, false); btn.innerHTML = label; }
+          if (auth.step === 'code') toast((r && r.error) || 'Envoi impossible pour le moment', 'u-info');
+          else showErrors(el, { tel: (r && r.error) || 'Envoi impossible pour le moment. Réessayez.' });
+        } catch (e) {
+          if (btn) { busyBtn(btn, false); btn.innerHTML = label; }
+          if (auth.step === 'code') toast('Pas de connexion. Réessayez.', 'u-offline');
+          else showErrors(el, { tel: 'Pas de connexion. Vérifiez votre réseau et réessayez.' });
+        }
+      }
+      async function check() {
+        const v = (code.value || '').replace(/\D/g, '');
+        if (v.length !== 6) { showErrors(el, { code: 'Entrez les 6 chiffres du code.' }); return; }
+        const btn = $('[data-act="otp-check"]', el);
+        busyBtn(btn, true, 'Vérification…');
+        try {
+          const r = await api({ action: 'otp_verify', tel: auth.tel, code: v, nom: profile.nom || '', appareil: (isIOS() ? 'iPhone' : isAndroid() ? 'Android' : 'Autre') + (isStandalone() ? ' · appli' : ' · navigateur') }, 20000);
+          if (r && r.ok) {
+            setAccount({ token: r.token, tel: r.client.tel || auth.tel, nom: r.client.nom || '', quartier: r.client.quartier || '', repere: r.client.repere || '', email: r.client.email || '' });
+            applyClient(r.client);
+            auth.isNew = !!r.isNew;
+            if (navigator.vibrate) navigator.vibrate(20);
+            if (!account.nom) { auth.step = 'nom'; refreshView(); return; }
+            finish();
+            return;
+          }
+          busyBtn(btn, false); btn.textContent = 'Valider';
+          code.value = ''; code.focus();
+          showErrors(el, { code: (r && r.error) || 'Code incorrect.' });
+        } catch (e) { busyBtn(btn, false); btn.textContent = 'Valider'; showErrors(el, { code: 'Pas de connexion. Réessayez.' }); }
+      }
+      function finish() {
+        const fresh = auth.isNew;
+        auth = newAuth();
+        session.set('authSkip', false);
+        toast(fresh ? 'Compte créé : bienvenue !' : `Bon retour${firstName() ? ' ' + firstName() : ''} !`);
+        go('', { replace: true });
+        syncAccount();
+      }
+      if (code) {
+        code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, '').slice(0, 6); clearError($('[data-f="code"]', el)); if (code.value.length === 6) check(); });
+        setTimeout(() => code.focus(), 350);
+        const rb = $('[data-resend]', el);
+        const tick = () => {
+          if (!rb.isConnected) { clearInterval(resendTimer); return; }
+          const left = Math.ceil((auth.resendAt - Date.now()) / 1000);
+          rb.disabled = left > 0;
+          rb.textContent = left > 0 ? `Renvoyer le code dans ${left} s` : 'Renvoyer le code';
+        };
+        tick(); resendTimer = setInterval(tick, 1000);
+        if ('OTPCredential' in window && !FRAME) {     // Android : remplissage automatique du code reçu par SMS
+          otpAbort = new AbortController();
+          navigator.credentials.get({ otp: { transport: ['sms'] }, signal: otpAbort.signal })
+            .then(o => { if (o && o.code && code.isConnected) { code.value = o.code; check(); } }).catch(() => {});
+        }
+      }
+      if (nom) {
+        setTimeout(() => nom.focus(), 350);
+        nom.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-act="auth-name"]', el).click(); } });
+      }
+      el.addEventListener('click', async e => {
+        const a = e.target.closest('[data-act]');
+        if (!a) return;
+        const act = a.dataset.act;
+        if (act === 'otp-send') send(a);
+        if (act === 'otp-check') check();
+        if (act === 'otp-edit') { auth.step = 'tel'; refreshView(); }
+        if (act === 'otp-resend' && Date.now() >= auth.resendAt) { auth.resendAt = Date.now() + 60000; send(null); }
+        if (act === 'privacy') openPrivacy();
+        if (act === 'auth-close') { auth = newAuth(); back(''); }
+        if (act === 'auth-name') {
+          const v = (nom.value || '').trim();
+          if (v.length < 2) { showErrors(el, { nom: 'Indiquez votre nom.' }); return; }
+          busyBtn(a, true, 'Enregistrement…');
+          try {
+            const r = await api({ action: 'profile_save', token: account.token, nom: v, quartier: account.quartier || '', repere: account.repere || '', email: account.email || '' }, 20000);
+            if (r && r.ok) applyClient(r.client);
+          } catch (err) { /* le nom reste enregistré sur le téléphone */ }
+          account.nom = v; store.set('account', account);
+          profile.nom = v; store.set('profile', profile);
+          finish();
         }
       });
     }
@@ -1348,7 +1628,7 @@
     openSheet('Mes informations', `
       <form class="pf" novalidate>
         <div class="field" data-f="nom" style="margin-top:0"><label class="flabel" for="p-nom">Nom et prénom</label><input id="p-nom" class="input" name="nom" autocomplete="name" value="${esc(p.nom || '')}"></div>
-        <div class="field" data-f="tel"><label class="flabel" for="p-tel">Téléphone</label><div class="tel"><span class="cc"><span class="flag"></span>+226</span><input id="p-tel" class="input" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="70 12 34 56" value="${esc(p.tel ? localTel(p.tel) : '')}"></div></div>
+        <div class="field" data-f="tel"><label class="flabel" for="p-tel">Téléphone</label><div class="tel"><span class="cc"><span class="flag"></span>+226</span><input id="p-tel" class="input" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="70 12 34 56" value="${esc(account ? localTel(account.tel) : p.tel ? localTel(p.tel) : '')}"${account ? ' readonly' : ''}></div>${account ? `<p class="verif">${icon('u-check')}Numéro vérifié : il identifie votre compte</p>` : ''}</div>
         <div class="field" data-f="email"><label class="flabel" for="p-email">E-mail <span class="opt">facultatif</span></label><input id="p-email" class="input" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${esc(p.email || '')}"></div>
         <div class="field"><label class="flabel" for="p-q">Quartier</label><select id="p-q" class="input" name="quartier"><option value="">Choisir…</option>${opts.map(q => `<option${p.quartier === q ? ' selected' : ''}>${esc(q)}</option>`).join('')}<option value="Autre"${p.quartier === 'Autre' ? ' selected' : ''}>Autre quartier</option></select></div>
         <div class="field"><label class="flabel" for="p-qa">Nom du quartier <span class="opt">si « Autre »</span></label><input id="p-qa" class="input" name="quartierAutre" value="${esc(p.quartierAutre || '')}"></div>
@@ -1364,8 +1644,14 @@
         if (v.tel.trim() && !normTel(v.tel)) errs.tel = 'Numéro incomplet : 8 chiffres.';
         if (v.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email.trim())) errs.email = 'Adresse e-mail invalide.';
         if (Object.keys(errs).length) { showErrors(w, errs); return; }
-        profile = Object.assign(profile, { nom: v.nom.trim(), tel: normTel(v.tel) || '', email: v.email.trim(), quartier: v.quartier, quartierAutre: v.quartierAutre.trim(), repere: v.repere.trim() });
+        profile = Object.assign(profile, { nom: v.nom.trim(), tel: account ? account.tel : (normTel(v.tel) || ''), email: v.email.trim(), quartier: v.quartier, quartierAutre: v.quartierAutre.trim(), repere: v.repere.trim() });
         store.set('profile', profile);
+        if (account) {
+          const q = v.quartier === 'Autre' ? v.quartierAutre.trim() : v.quartier;
+          Object.assign(account, { nom: profile.nom || account.nom, quartier: q, repere: profile.repere, email: profile.email });
+          store.set('account', account);
+          if (account.token !== 'demo') api({ action: 'profile_save', token: account.token, nom: account.nom, quartier: q, repere: account.repere, email: account.email }).catch(() => {});
+        }
         closeOverlays();
         toast('Informations enregistrées');
         refreshView();
@@ -1449,7 +1735,7 @@
   window.addEventListener('popstate', onRoute);
   window.addEventListener('online', () => { flushOutbox(); refreshStatuses(true); });
   window.addEventListener('offline', () => toast('Vous êtes hors connexion', 'u-offline'));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flushOutbox(); refreshStatuses(false); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flushOutbox(); refreshStatuses(false); syncAccount(); refreshCfg(false); } });
 
   if (!history.state) history.replaceState({ d: 0 }, '', location.hash || '#/');
   curDepth = state().d;
@@ -1461,7 +1747,7 @@
       setTimeout(() => { splash.classList.add('hide'); setTimeout(() => splash.remove(), 500); }, 700);
     } else splash.remove();
   }
-  setTimeout(() => { flushOutbox(); refreshStatuses(false); }, 1500);
+  setTimeout(() => { flushOutbox(); refreshStatuses(false); refreshCfg(false); syncAccount(); }, 1500);
   }
   const desk = matchMedia('(min-width: 1024px)');
   if (FRAME || !desk.matches) boot();

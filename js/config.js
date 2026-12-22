@@ -38,5 +38,11 @@ window.YILGMDE_CONFIG = {
 
   /* 5. Textes à valider par le client */
   paiement: 'Paiement à la livraison ou en fin de prestation, en espèces ou par mobile money.',
-  delaiContact: 'Nous vous appelons ou vous écrivons sur WhatsApp pour confirmer.'
+  delaiContact: 'Nous vous appelons ou vous écrivons sur WhatsApp pour confirmer.',
+
+  /* 6. Comptes clients : numéro de téléphone + code à 6 chiffres
+        'auto' : les comptes s'ouvrent tout seuls dès que l'envoi des codes est réglé
+                 dans Google Apps Script (propriété SMS_MODE) ; false : jamais de compte. */
+  comptes: 'auto',
+  compteObligatoire: true   // true : créer son compte avant d'utiliser l'appli (le site reste ouvert si les codes ne partent pas)
 };
