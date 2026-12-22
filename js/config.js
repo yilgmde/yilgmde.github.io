@@ -6,7 +6,7 @@ window.YILGMDE_CONFIG = {
 
   /* 1. Adresse de l'application Web Google Apps Script (se termine par /exec).
         Laissez vide pour le mode démo : les commandes restent sur le téléphone. */
-  scriptUrl: '',
+  scriptUrl: 'https://script.google.com/macros/s/AKfycbxxqi4OJKIi9RaXON78RyoQMUmG5vfAQ3Tne37HXITtCjo0JE-UCxpGgbufk_C1LNtx/exec',
 
   /* 2. Contacts Yilgmdé */
   whatsapp: '22657050085',          // numéro WhatsApp, format international sans + ni espaces
