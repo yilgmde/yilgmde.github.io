@@ -1406,7 +1406,7 @@
         body = `<div class="card auth-card pull">
             <p class="small">Code envoyé par ${canalTxt()} au <b>${esc(fmtTel(auth.tel))}</b>. <button class="lnk" data-act="otp-edit">Modifier</button></p>
             <div class="field" data-f="code"><input id="a-code" class="input otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Code à 6 chiffres"></div>
-            ${auth.demoCode ? `<div class="note mt12">${icon('u-info')}<span><b>Démonstration :</b> le code est ${auth.demoCode}.</span></div>` : ''}
+            ${auth.demoCode && !CAPTURE ? `<div class="note mt12">${icon('u-info')}<span><b>Démonstration :</b> le code est ${auth.demoCode}.</span></div>` : ''}
             <button class="btn mt16" data-act="otp-check">Valider</button>
             <button class="btn link" data-act="otp-resend" data-resend>Renvoyer le code</button>
           </div>
