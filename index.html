@@ -89,116 +89,99 @@
   </div>
 </div>
 
-<!-- ===================== SITE VITRINE (ordinateur) ===================== -->
+<!-- ===================== SITE VITRINE (ordinateur) : parcours immersif ===================== -->
 <div id="vitrine" class="vt">
-  <header class="vt-nav">
-    <div class="vt-in vt-nav-in">
-      <a href="#accueil" class="vt-logo"><img src="assets/logo-h.png" alt="Yilgmdé" width="140" height="33"></a>
-      <nav aria-label="Sections">
-        <a href="#services">Services</a><a href="#fonctionnement">Comment ça marche</a><a href="#engagements">Nos engagements</a><a href="#demo">Démo</a><a href="#faq">Questions</a>
-      </nav>
-      <a class="vt-btn sm" data-wa="Bonjour Yilgmdé, je souhaite passer une commande."><svg><use href="#u-wa"/></svg>Commander</a>
-    </div>
+  <header class="vt-bar" data-tone="dark">
+    <a href="#accueil" class="vt-bar-logo" aria-label="Yilgmdé, accueil"><img class="on-dark" src="assets/logo-h-inverse.png" alt="Yilgmdé" width="132" height="31"><img class="on-light" src="assets/logo-h.png" alt="" width="132" height="31"></a>
+    <span class="vt-bar-what">Lessive collectée ou faite chez vous · Ouagadougou</span>
+    <nav aria-label="Sections"><a href="#parcours">Le parcours</a><a href="#demo">Essayer l’appli</a><a href="#questions">Questions</a><a href="#contact">Contact</a></nav>
+    <a class="vt-bar-cta" data-wa="Bonjour Yilgmdé, je souhaite passer une commande.">Commander</a>
   </header>
 
   <main>
-    <section class="vt-hero" id="accueil">
-      <div class="vt-in vt-hero-in">
-        <div class="vt-hero-tx">
-          <span class="vt-pill"><i></i>Lancement à Ouagadougou</span>
-          <h1>Le linge propre, sans vous déplacer.</h1>
-          <p class="vt-lead">Yilgmdé organise votre lessive de A à Z : nous collectons, lavons et livrons votre linge, ou un intervenant vient le laver chez vous. Vous commandez en quelques gestes, nous nous occupons du reste.</p>
-          <div class="vt-ctas">
-            <a class="vt-btn lg" data-wa="Bonjour Yilgmdé, je souhaite passer une commande."><svg><use href="#u-wa"/></svg>Commander sur WhatsApp</a>
-            <a class="vt-btn lg ghost" href="#demo">Essayer la démo<svg><use href="#u-arrow"/></svg></a>
-          </div>
-          <ul class="vt-trust">
-            <li><svg><use href="#u-check"/></svg>Tarif confirmé avec vous</li>
-            <li><svg><use href="#u-check"/></svg>Inventaire fait avec vous</li>
-            <li><svg><use href="#u-check"/></svg>Suivi de chaque commande</li>
-          </ul>
+    <!-- 1. Prologue : la lessive jusqu'ici, puis Yilgmdé -->
+    <section class="vt-pro" id="accueil" data-tone="dark">
+      <div class="vt-pin">
+        <div class="pro-photo" aria-hidden="true"></div>
+        <div class="pro-lines">
+          <p class="pro-kick">La lessive à Ouagadougou, jusqu’ici&nbsp;:</p>
+          <p class="pro-l"><span>Prix flou.<i></i></span></p>
+          <p class="pro-l"><span>Linge égaré.<i></i></span></p>
+          <p class="pro-l"><span>Aucune nouvelle.<i></i></span></p>
         </div>
-        <div class="vt-hero-media">
-          <div class="vt-hero-blob" aria-hidden="true"></div>
-          <img class="vt-hero-photo" src="assets/vt-hero.jpg" alt="Cliente souriante, en tenue en pagne, sa tablette à la main" width="960" height="1200">
-          <div class="vt-float vt-float-a"><span class="vt-float-ic"><svg><use href="#i-collecte"/></svg></span><div><b>Collecte confirmée</b><span>Demain, 7 h – 10 h · Ouaga 2000</span></div></div>
-          <div class="vt-float vt-float-b"><span class="vt-float-ic lime"><svg><use href="#i-appli"/></svg></span><div><b>Application officielle</b><span>Bientôt disponible</span></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="vt-sec" id="services">
-      <div class="vt-in">
-        <div class="vt-head"><span class="vt-eyebrow">Nos services</span><h2>Deux façons de vous libérer de la lessive.</h2><p>Choisissez ce qui vous convient. Dans les deux cas, le tarif est confirmé avec vous avant toute prestation.</p></div>
-        <div class="vt-svc">
-          <article class="vt-card">
-            <img src="assets/vt-collecte.jpg" alt="Cliente qui reçoit son colis à domicile" loading="lazy" width="960" height="676">
-            <div class="vt-card-b">
-              <span class="vt-ic"><svg><use href="#i-collecte"/></svg></span>
-              <h3>Lessive avec collecte et livraison</h3>
-              <p>Un agent récupère votre linge chez vous, fait l’inventaire avec vous, le confie à un partenaire de lavage sélectionné, puis vous le rapporte propre.</p>
-              <ul class="vt-list"><li>Collecte au créneau de votre choix</li><li>Inventaire fait avec vous, pièce par pièce</li><li>Prix selon le nombre et le type de vêtements</li></ul>
-              <a class="vt-link" data-wa="Bonjour Yilgmdé, je souhaite une lessive avec collecte et livraison.">Commander ce service<svg><use href="#u-arrow"/></svg></a>
-            </div>
-          </article>
-          <article class="vt-card">
-            <img src="assets/vt-domicile.jpg" alt="Mains qui plient des chemises propres" loading="lazy" width="960" height="676">
-            <div class="vt-card-b">
-              <span class="vt-ic"><svg><use href="#i-domicile"/></svg></span>
-              <h3>Lessive à domicile</h3>
-              <p>Un intervenant Yilgmdé vient chez vous et lave votre linge sur place : lavage, rinçage, essorage et les tâches convenues ensemble.</p>
-              <ul class="vt-list"><li>Intervention au jour et à l’heure choisis</li><li>Intervenant affecté et suivi par notre équipe</li><li>Prix selon la quantité, le temps et les tâches</li></ul>
-              <a class="vt-link" data-wa="Bonjour Yilgmdé, je souhaite une lessive à domicile.">Commander ce service<svg><use href="#u-arrow"/></svg></a>
-            </div>
-          </article>
-        </div>
-        <div class="vt-soon">
-          <span>Bientôt chez Yilgmdé</span>
-          <div><svg><use href="#i-personnel"/></svg>Personnel domestique régulier</div>
-          <div><svg><use href="#i-entretien"/></svg>Entretien de la maison</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="vt-sec soft" id="fonctionnement">
-      <div class="vt-in">
-        <div class="vt-head center"><span class="vt-eyebrow">Comment ça marche</span><h2>Quatre étapes, zéro souci.</h2></div>
-        <ol class="vt-steps">
-          <li><em>01</em><svg><use href="#i-appli"/></svg><b>Vous commandez</b><span>Sur votre téléphone ou sur WhatsApp, en quelques gestes.</span></li>
-          <li><em>02</em><svg><use href="#i-assistance"/></svg><b>Nous confirmons</b><span>Créneau, besoins et tarif : tout est clair avant de commencer.</span></li>
-          <li><em>03</em><svg><use href="#i-suivi"/></svg><b>Nous passons chez vous</b><span>Collecte avec inventaire, ou lavage sur place.</span></li>
-          <li><em>04</em><svg><use href="#i-livraison"/></svg><b>C’est propre</b><span>Votre linge est livré, ou lavé chez vous. Vous vérifiez.</span></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="vt-sec" id="engagements">
-      <div class="vt-in vt-why">
-        <div class="vt-why-media">
-          <img src="assets/vt-confiance.jpg" alt="Femme souriante en pagne" loading="lazy" width="880" height="1100">
-          <div class="vt-quote"><b>Yilgmdé</b>signifie « propreté » en mooré.</div>
-        </div>
-        <div>
-          <div class="vt-head"><span class="vt-eyebrow">Nos engagements</span><h2>Un service organisé, de la commande à la livraison.</h2><p>Fini les arrangements au hasard. Yilgmdé professionnalise la lessive à domicile, avec une équipe qui répond de la qualité.</p></div>
-          <div class="vt-principles">
-            <div><span class="vt-ic"><svg><use href="#i-appli"/></svg></span><b>Accessibilité</b><span>Un service simple, sur téléphone, sur WhatsApp ou par appel.</span></div>
-            <div><span class="vt-ic"><svg><use href="#i-agenda"/></svg></span><b>Organisation</b><span>Chaque commande est planifiée, affectée et suivie par notre équipe.</span></div>
-            <div><span class="vt-ic"><svg><use href="#i-paiement"/></svg></span><b>Transparence</b><span>Des tarifs et des conditions annoncés clairement, sans surprise.</span></div>
-            <div><span class="vt-ic"><svg><use href="#i-qualite"/></svg></span><b>Confiance</b><span>Un inventaire avec vous et un interlocuteur responsable en cas de souci.</span></div>
+        <div class="pro-green" aria-hidden="true"></div>
+        <p class="pro-q">Et si c’était fini&nbsp;?</p>
+        <div class="pro-reveal">
+          <img class="pro-sym" src="assets/im-symbole3d.jpg" alt="" width="1080" height="1080">
+          <h1><img src="assets/logo-h-inverse.png" alt="Yilgmdé" width="420" height="99"></h1>
+          <p class="pro-mean">« Propreté », en mooré.</p>
+          <p class="pro-say">Votre lessive, collectée et livrée, ou faite chez vous.</p>
+          <div class="pro-act">
+            <a class="vt-btn lime" data-wa="Bonjour Yilgmdé, je souhaite passer une commande.">Commander sur WhatsApp</a>
+            <a class="vt-btn line" data-tel><span data-tel-text></span></a>
           </div>
         </div>
+        <div class="pro-cue" aria-hidden="true"><span>Faites défiler</span><i><b></b></i></div>
       </div>
     </section>
 
-    <section class="vt-demo" id="demo">
-      <div class="vt-in vt-demo-in">
-        <div class="vt-demo-tx">
-          <span class="vt-eyebrow light">Démonstration</span>
-          <h2>Essayez Yilgmdé comme sur votre téléphone.</h2>
-          <p>Voici l’expérience que vivent nos clients sur mobile. Cliquez partout : choisissez un service, indiquez votre linge, un créneau, et suivez la commande jusqu’à la confirmation.</p>
-          <div class="vt-demo-note"><svg><use href="#u-info"/></svg><span><b>Démonstration uniquement.</b> Aucune commande n’est envoyée et rien n’est enregistré chez Yilgmdé.</span></div>
-          <button class="vt-btn ghost light" data-demo-reset><svg><use href="#u-refresh"/></svg>Recommencer la démo</button>
+    <!-- 2. Le parcours du linge, en défilement horizontal -->
+    <section class="vt-trk" id="parcours" data-tone="light">
+      <div class="vt-pin">
+        <div class="trk-rail">
+          <div class="pan pan-intro">
+            <h2>Le parcours<br>de votre linge.</h2>
+            <p>De la commande au retour, chaque étape est organisée et suivie par l’équipe Yilgmdé.</p>
+          </div>
+          <figure class="pan pan-ph" style="--w:68vw">
+            <img src="assets/im-commande.jpg" alt="Homme souriant qui passe une commande au téléphone" loading="lazy">
+            <figcaption><em>1</em><b>Vous commandez</b><span>Sur le site depuis votre téléphone, par WhatsApp ou par appel. Vous choisissez le service et le créneau.</span></figcaption>
+          </figure>
+          <div class="pan pan-tk" style="--w:62vw">
+            <div class="vt-ticket" aria-label="Exemple d’inventaire de collecte">
+              <img src="assets/logo-h.png" alt="Yilgmdé" width="120" height="28">
+              <p class="tk-t">Inventaire de collecte</p>
+              <p class="tk-s">Exemple</p>
+              <dl>
+                <div><dt>Chemises</dt><dd>4</dd></div>
+                <div><dt>Pantalons</dt><dd>2</dd></div>
+                <div><dt>Pagnes</dt><dd>3</dd></div>
+                <div><dt>Draps</dt><dd>2</dd></div>
+                <div><dt>Tenue délicate (bazin)</dt><dd>1</dd></div>
+              </dl>
+              <p class="tk-tot"><span>Total</span><span>12 pièces</span></p>
+              <p class="tk-sig">Compté avec le client<i>Visa du client</i></p>
+            </div>
+            <div class="pan-tk-tx"><em>2</em><b>On passe chez vous</b><span>L’agent compte chaque pièce avec vous avant de l’emporter. Cet inventaire sert de référence jusqu’au retour, et le tarif vous est confirmé.</span></div>
+          </div>
+          <figure class="pan pan-ph" style="--w:66vw">
+            <img src="assets/im-lavage.jpg" alt="Mains qui plient des chemises propres" loading="lazy">
+            <figcaption><em>3</em><b>On lave</b><span>Chez un partenaire de lavage sélectionné par Yilgmdé.</span></figcaption>
+          </figure>
+          <figure class="pan pan-ph" style="--w:68vw">
+            <img src="assets/im-retour.jpg" alt="Cliente qui reçoit son linge des mains du livreur" loading="lazy">
+            <figcaption><em>4</em><b>On rapporte</b><span>Au créneau convenu. Vous vérifiez votre linge avec l’inventaire.</span></figcaption>
+          </figure>
+          <figure class="pan pan-ph pan-alt" style="--w:46vw">
+            <img src="assets/im-domicile.jpg" alt="Femme qui plie du linge propre chez elle" loading="lazy">
+            <figcaption><em>ou</em><b>On lave chez vous</b><span>Un intervenant vient au jour et à l’heure choisis&nbsp;: lavage, rinçage, essorage et les tâches convenues ensemble.</span></figcaption>
+          </figure>
+          <div class="pan pan-eng" style="--w:100vw">
+            <p>Le tarif, confirmé avec vous.</p>
+            <p>L’inventaire, fait avec vous.</p>
+            <p>Chaque commande, suivie.</p>
+            <small>Prix de la collecte&nbsp;: selon le nombre et le type de pièces, collecte et livraison comprises. À domicile&nbsp;: selon la quantité de linge, le temps et les tâches.</small>
+          </div>
         </div>
+        <div class="trk-prog" aria-hidden="true"><i></i></div>
+      </div>
+    </section>
+
+    <!-- 3. Essayer l'application -->
+    <section class="vt-try" id="demo" data-tone="dark">
+      <h2 class="try-h">Essayez l’application.</h2>
+      <div class="try-in">
+        <p class="try-l">Ce téléphone est la vraie application Yilgmdé, en démonstration. Touchez, choisissez un service, un créneau, suivez la commande&nbsp;: rien n’est envoyé.</p>
         <div class="vt-phone-wrap">
           <div class="vt-phone">
             <iframe title="Démonstration de l’application Yilgmdé" data-src="./?demo=1#/" loading="lazy"></iframe>
@@ -206,68 +189,44 @@
             <span class="vt-island" aria-hidden="true"></span>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="vt-sec" id="appli">
-      <div class="vt-in">
-        <div class="vt-app">
-          <div class="vt-app-tx">
-            <span class="vt-eyebrow">Application officielle</span>
-            <h2>L’application Yilgmdé arrive bientôt.</h2>
-            <p>Commander, suivre, payer et évaluer vos prestations depuis une seule application. En attendant, Yilgmdé s’utilise déjà comme une application sur votre téléphone : ouvrez le site, puis ajoutez-le à votre écran d’accueil.</p>
-            <div class="vt-stores">
-              <span class="vt-store"><svg><use href="#i-appli"/></svg><span><small>Bientôt sur</small>App Store</span></span>
-              <span class="vt-store"><svg><use href="#i-appli"/></svg><span><small>Bientôt sur</small>Google Play</span></span>
-            </div>
-          </div>
-          <div class="vt-qr">
-            <div class="vt-qr-code" data-qr></div>
-            <b>Sur votre téléphone, dès maintenant</b>
-            <span>Scannez pour ouvrir Yilgmdé et commander en quelques gestes.</span>
-          </div>
+        <div class="try-r">
+          <div class="vt-qr-code" data-qr></div>
+          <p><b>Sur votre téléphone</b>Scannez pour ouvrir Yilgmdé, puis ajoutez-le à votre écran d’accueil. L’application officielle arrive bientôt sur App Store et Google Play.</p>
         </div>
       </div>
     </section>
 
-    <section class="vt-sec soft" id="faq">
-      <div class="vt-in vt-faq">
-        <div>
-          <div class="vt-head"><span class="vt-eyebrow">Zone desservie</span><h2>Lancement pilote à Ouagadougou.</h2><p>Nous démarrons dans une partie de la ville pour garantir des délais tenus et un service soigné. Votre quartier n’est pas encore couvert ? Écrivez-nous : nous vous prévenons dès son ouverture.</p></div>
-          <a class="vt-btn" data-wa="Bonjour Yilgmdé, mon quartier est-il desservi ?"><svg><use href="#u-wa"/></svg>Mon quartier est-il desservi ?</a>
-        </div>
-        <div class="vt-acc">
-          <details open><summary>Comment est calculé le prix ?<svg><use href="#u-plus"/></svg></summary><p>Pour la collecte, selon le nombre et le type de vêtements, frais de collecte et de livraison compris : le montant exact vous est donné après l’inventaire. À domicile, selon la quantité de linge, le temps nécessaire et les tâches. Le tarif est toujours confirmé avec vous avant la prestation.</p></details>
-          <details><summary>Comment se passe la collecte ?<svg><use href="#u-plus"/></svg></summary><p>Un agent passe au créneau choisi, fait l’inventaire de votre linge avec vous, puis l’apporte chez un partenaire de lavage sélectionné par Yilgmdé. Une fois propre, il vous est livré au créneau convenu.</p></details>
-          <details><summary>Comment payer ?<svg><use href="#u-plus"/></svg></summary><p data-pay></p></details>
-          <details><summary>Et si un vêtement est abîmé ou manquant ?<svg><use href="#u-plus"/></svg></summary><p>L’inventaire fait avec vous sert de référence. Yilgmdé reste votre interlocuteur et assume la responsabilité de la prestation.</p></details>
-          <details><summary>Faut-il installer une application ?<svg><use href="#u-plus"/></svg></summary><p>Non. Sur votre téléphone, le site Yilgmdé fonctionne comme une application et peut être ajouté à votre écran d’accueil. L’application officielle arrive bientôt sur les stores.</p></details>
-        </div>
+    <!-- 4. Questions -->
+    <section class="vt-faq" id="questions" data-tone="light">
+      <h2>Vos questions.</h2>
+      <div class="vt-qa">
+        <div><h3>Comment est calculé le prix&nbsp;?</h3><p>Pour la collecte, selon le nombre et le type de vêtements, collecte et livraison comprises&nbsp;: le montant exact vous est donné après l’inventaire. À domicile, selon la quantité de linge, le temps nécessaire et les tâches. Le tarif est toujours confirmé avec vous avant la prestation.</p></div>
+        <div><h3>Comment payer&nbsp;?</h3><p data-pay></p></div>
+        <div><h3>Et si un vêtement est abîmé ou manquant&nbsp;?</h3><p>L’inventaire fait avec vous sert de référence. Yilgmdé reste votre interlocuteur et assume la responsabilité de la prestation.</p></div>
+        <div><h3>Faut-il installer une application&nbsp;?</h3><p>Non. Sur votre téléphone, le site Yilgmdé fonctionne comme une application et peut être ajouté à votre écran d’accueil.</p></div>
+        <div><h3>Mon quartier est-il desservi&nbsp;?</h3><p>Le lancement se fait d’abord dans une partie de Ouagadougou, pour tenir les délais. Si votre quartier n’est pas encore couvert, <a data-wa="Bonjour Yilgmdé, mon quartier est-il desservi ?">écrivez-nous</a>&nbsp;: nous vous prévenons dès son ouverture.</p></div>
+        <div><h3>Et après la lessive&nbsp;?</h3><p>Yilgmdé prépare d’autres services domestiques&nbsp;: personnel de maison régulier et entretien de la maison.</p></div>
       </div>
     </section>
 
-    <section class="vt-sec" id="contact">
-      <div class="vt-in">
-        <div class="vt-cta">
-          <img src="assets/symbole-blanc.png" alt="" class="vt-cta-wm">
-          <div><h2>Prêt à confier votre linge ?</h2><p>Notre équipe vous répond et organise tout pour vous.</p></div>
-          <div class="vt-cta-btns">
-            <a class="vt-btn lime lg" data-wa="Bonjour Yilgmdé, je souhaite passer une commande."><svg><use href="#u-wa"/></svg>WhatsApp</a>
-            <a class="vt-btn ghost light lg" data-tel><svg><use href="#u-phone"/></svg><span data-tel-text></span></a>
-          </div>
+    <!-- 5. Contact plein écran -->
+    <section class="vt-end" id="contact" data-tone="dark">
+      <div class="end-photo" aria-hidden="true"></div>
+      <div class="end-in">
+        <p class="end-k">Écrivez-nous. On s’occupe du reste.</p>
+        <a class="end-num" data-tel><span data-tel-text></span></a>
+        <div class="end-act">
+          <a class="vt-btn lime" data-wa="Bonjour Yilgmdé, je souhaite passer une commande.">Écrire sur WhatsApp</a>
+          <a class="end-mail" data-mail><span data-mail-text></span></a>
         </div>
       </div>
+      <footer class="end-foot">
+        <img src="assets/logo-h-inverse.png" alt="Yilgmdé" width="120" height="28">
+        <span>Yilgmdé signifie « propreté » en mooré · Services domestiques à Ouagadougou</span>
+        <span>© <span data-year></span> Yilgmdé</span>
+      </footer>
     </section>
   </main>
-
-  <footer class="vt-foot">
-    <div class="vt-in vt-foot-in">
-      <div><img src="assets/logo-h-inverse.png" alt="Yilgmdé" width="140" height="33"><p>Services domestiques à Ouagadougou.<br>Yilgmdé signifie « propreté » en mooré.</p></div>
-      <div><b>Services</b><a href="#services">Collecte et livraison</a><a href="#services">Lessive à domicile</a><a href="#demo">Démonstration</a></div>
-      <div><b>Contact</b><a data-wa="Bonjour Yilgmdé.">WhatsApp</a><a data-tel><span data-tel-text></span></a><a data-mail><span data-mail-text></span></a></div>
-    </div>
-    <div class="vt-in vt-copy">© <span data-year></span> Yilgmdé · Tous droits réservés</div>
-  </footer>
 </div>
 
 <div id="splash" aria-hidden="true"><img src="assets/logo-v-inverse.png" alt=""></div>

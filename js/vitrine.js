@@ -152,10 +152,6 @@
     root.querySelectorAll('[data-year]').forEach(s => { s.textContent = new Date().getFullYear(); });
     frenchSpaces(root);
 
-    const nav = root.querySelector('.vt-nav');
-    const onScroll = () => nav.classList.toggle('on', window.scrollY > 8);
-    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
     // QR code vers la version téléphone (adresse du site, sans paramètres)
     const qr = root.querySelector('[data-qr]');
     if (qr) qr.innerHTML = qrSvg(location.origin + location.pathname.replace(/index\.html$/, ''));
@@ -163,24 +159,52 @@
     // Démo : chargée à l'approche de la section, téléphone mis à l'échelle de l'écran
     const wrap = root.querySelector('.vt-phone-wrap');
     const frame = root.querySelector('.vt-phone iframe');
-    const fit = () => { if (wrap) wrap.style.setProperty('--k', Math.max(.62, Math.min(1, (window.innerHeight - 230) / 866)).toFixed(3)); };
-    window.addEventListener('resize', fit); fit();
+    const fit = () => { if (wrap) wrap.style.setProperty('--k', Math.max(.6, Math.min(1, (window.innerHeight - 290) / 866)).toFixed(3)); };
     const load = () => { if (frame && !frame.src) frame.src = frame.dataset.src; };
     if ('IntersectionObserver' in window && frame) {
-      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { load(); io.disconnect(); } }, { rootMargin: '600px 0px' });
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { load(); io.disconnect(); } }, { rootMargin: '900px 0px' });
       io.observe(frame);
     } else load();
+
+    // Parcours immersif : la progression de chaque scène épinglée pilote --p (voir vitrine.css)
+    const bar = root.querySelector('.vt-bar');
+    const scenes = [...root.querySelectorAll('main > section[data-tone]')];
+    const pro = root.querySelector('.vt-pro');
+    const trk = root.querySelector('.vt-trk');
+    const rail = trk && trk.querySelector('.trk-rail');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let railW = 0, ticking = false;
+    const prog = el => { const span = el.offsetHeight - window.innerHeight; return span > 0 ? Math.min(1, Math.max(0, -el.getBoundingClientRect().top / span)) : 0; };
+    function draw() {
+      ticking = false;
+      if (pro) {
+        const p = reduce ? .9 : prog(pro);
+        if (!reduce) pro.style.setProperty('--p', p.toFixed(4));
+        pro.classList.toggle('revealed', p > .7);
+      }
+      if (trk && rail && !reduce) {
+        const p = prog(trk);
+        rail.style.transform = `translate3d(${(-p * Math.max(0, railW - window.innerWidth)).toFixed(1)}px,0,0)`;
+        trk.style.setProperty('--p', p.toFixed(4));
+      }
+      let tone = 'dark';
+      for (const s of scenes) { const r = s.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) { tone = s.dataset.tone; break; } }
+      if (bar && bar.dataset.tone !== tone) bar.dataset.tone = tone;
+    }
+    function layout() {
+      if (rail && !reduce) { railW = rail.scrollWidth; trk.style.height = Math.round(railW - window.innerWidth + window.innerHeight) + 'px'; }
+      fit(); draw();
+    }
+    window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(draw); } }, { passive: true });
+    window.addEventListener('resize', layout);
+    window.addEventListener('load', layout);
+    layout();
+
     // Lien direct vers une section (ex. yilgmde.com/#demo) : on y va tout de suite
-    if (location.hash.length > 1) {
-      const t = root.querySelector(location.hash.replace(/[^#\w-]/g, ''));
+    if (/^#[a-z][\w-]*$/i.test(location.hash)) {
+      const t = root.querySelector(location.hash);
       if (t) { const h = document.documentElement; h.style.scrollBehavior = 'auto'; t.scrollIntoView(); load(); requestAnimationFrame(() => { h.style.scrollBehavior = ''; }); }
     }
-    const reset = root.querySelector('[data-demo-reset]');
-    if (reset) reset.addEventListener('click', () => {
-      try { Object.keys(localStorage).filter(k => k.startsWith('ygdemo_')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* rien */ }
-      try { Object.keys(sessionStorage).filter(k => k.startsWith('ygdemo_')).forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* rien */ }
-      if (frame) frame.src = './?demo=1&t=' + Date.now() + '#/';
-    });
   }
 
   if (inFrame) return;
