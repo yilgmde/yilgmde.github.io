@@ -181,6 +181,7 @@
         const p = reduce ? .9 : prog(pro);
         if (!reduce) pro.style.setProperty('--p', p.toFixed(4));
         pro.classList.toggle('revealed', p > .7);
+        if (bar) bar.classList.toggle('hide-logo', p > .6 && pro.getBoundingClientRect().bottom > window.innerHeight * .5);
       }
       if (trk && rail && !reduce) {
         const p = prog(trk);
