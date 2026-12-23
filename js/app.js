@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.4.1';
+  const VERSION = '1.4.2';
   const C = Object.assign({
     scriptUrl: '', whatsapp: '', telephone: '', email: '', ville: 'Ouagadougou',
     quartiers: [], creneaux: [], joursFermes: [], joursAffiches: 10, delaiMinHeures: 2,
